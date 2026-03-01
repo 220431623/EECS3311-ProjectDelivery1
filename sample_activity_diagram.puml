@@ -1,0 +1,142 @@
+@startuml
+|User|
+start
+:Login to System;
+
+:Search for Equipment;
+
+|System|
+:Display Available Equipment
+(ID, Description, Location);
+
+|User|
+:Select Equipment
+and Time Slot;
+
+|System|
+:Retrieve User Type;
+
+:Calculate Hourly Fee
+- Student: $10
+- Faculty: $15
+- Researcher: $20
+- Guest: $30;
+
+:Calculate Deposit
+(1 hour fee);
+
+:Request Payment;
+
+|User|
+:Provide Payment Information;
+
+|Payment System|
+:Process Deposit Payment;
+
+if (Payment Successful?) then (yes)
+  |System|
+  :Create Reservation Record;
+  
+  :Set Status to CONFIRMED;
+  
+  :Send Confirmation to User;
+  
+  |User|
+  :Receive Confirmation;
+  
+  note right
+    Reservation is now active.
+    User must arrive within
+    first 20 minutes.
+  end note
+  
+  ' Wait for reservation start time
+  :Wait for Reservation
+  Start Time;
+  
+  |Equipment Sensor|
+  :Monitor for User Arrival;
+  
+  if (User Arrives within 20 min?) then (yes)
+    |System|
+    :Record Arrival Time;
+    
+    :Apply Deposit to Total Fee;
+    
+    :Activate Equipment;
+    
+    |Equipment Sensor|
+    :Track Equipment Usage;
+    
+    :Send Status Updates;
+    
+    |User|
+    :Use Equipment;
+    
+    if (Need Extension?) then (yes)
+      :Request Extension;
+      
+      |System|
+      if (Equipment Available
+      for Extension?) then (yes)
+        :Extend Reservation;
+        
+        :Calculate Additional Fee;
+        
+        |User|
+        :Continue Using Equipment;
+      else (no)
+        :Deny Extension;
+        
+        :Notify User;
+      endif
+    endif
+    
+    :Finish Using Equipment;
+    
+    |System|
+    :Calculate Final Fee;
+    
+    |Payment System|
+    :Process Remaining Payment;
+    
+    |System|
+    :Mark Reservation COMPLETED;
+    
+    :Release Equipment;
+    
+  else (no - late > 20 min)
+    |System|
+    :Mark as NO_SHOW;
+    
+    :Forfeit Deposit;
+    
+    :Cancel Reservation;
+    
+    :Send Notification to User;
+    
+    note right
+      Deposit is not refunded
+      if user arrives more than
+      20 minutes late.
+    end note
+  endif
+  
+else (no)
+  |System|
+  :Display Payment Error;
+  
+  :Cancel Reservation;
+  
+  |User|
+  if (Retry Payment?) then (yes)
+    :Provide New Payment Info;
+    |Payment System|
+  else (no)
+    stop
+  endif
+endif
+
+stop
+
+@enduml

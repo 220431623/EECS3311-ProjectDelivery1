@@ -1,0 +1,165 @@
+@startuml
+actor User
+participant "UI: ReservationUI" as UI
+participant "RC: ReservationController" as RC
+participant "EC: EquipmentCatalog" as EC
+participant "E: Equipment" as E
+participant "U: User" as UserObj
+participant "R: Reservation" as R
+participant "PC: PaymentController" as PC
+participant "PS: PaymentSystem" as PS
+participant "S: Sensor" as S
+
+User -> UI: searchEquipment(criteria)
+activate UI
+
+UI -> RC: findAvailableEquipment(criteria)
+activate RC
+
+RC -> EC: getAvailableEquipment(criteria)
+activate EC
+
+EC -> E: checkAvailability()
+activate E
+E --> EC: isAvailable
+deactivate E
+
+EC --> RC: equipmentList[]
+deactivate EC
+
+RC --> UI: displayResults(equipmentList)
+deactivate RC
+
+UI --> User: show available equipment
+deactivate UI
+
+User -> UI: selectEquipment(equipmentID, timeSlot)
+activate UI
+
+UI -> RC: createReservation(equipmentID, userID, timeSlot)
+activate RC
+
+RC -> UserObj: getUserType()
+activate UserObj
+UserObj --> RC: userType (Student/Faculty/etc.)
+deactivate UserObj
+
+RC -> RC: calculateHourlyFee(userType)
+note right
+  Student: $10/hr
+  Faculty: $15/hr
+  Researcher: $20/hr
+  Guest: $30/hr
+end note
+
+RC -> R: new Reservation(equipmentID, userID, timeSlot)
+activate R
+R --> RC: reservationObj
+deactivate R
+
+RC -> RC: calculateDeposit(hourlyFee)
+note right: deposit = 1 hour fee
+
+RC -> PC: requestDeposit(userID, depositAmount)
+activate PC
+
+PC -> PS: processPayment(paymentInfo, amount)
+activate PS
+
+alt Payment Successful
+  PS --> PC: paymentConfirmed
+  deactivate PS
+  
+  PC --> RC: depositConfirmed(paymentID)
+  deactivate PC
+  
+  RC -> R: setStatus(CONFIRMED)
+  activate R
+  R --> RC: confirmationID
+  deactivate R
+  
+  RC -> E: reserve(reservationID)
+  activate E
+  E -> E: setStatus(RESERVED)
+  E --> RC: reserved
+  deactivate E
+  
+  RC --> UI: reservationConfirmed(confirmationID)
+  deactivate RC
+  
+  UI --> User: display confirmation
+  deactivate UI
+  
+  ... Wait for reservation start time ...
+  
+  S -> S: detectUserArrival()
+  activate S
+  
+  alt Arrival within 20 minutes
+    S -> RC: notifyArrival(reservationID, arrivalTime)
+    activate RC
+    
+    RC -> R: recordArrival(arrivalTime)
+    activate R
+    R -> R: checkArrivalTime()
+    
+    alt On Time (≤ 20 min)
+      R -> R: applyDepositToTotal()
+      R -> R: setStatus(ACTIVE)
+      R --> RC: arrivalConfirmed
+      deactivate R
+      
+      RC -> E: activate()
+      activate E
+      E -> E: setStatus(IN_USE)
+      E --> RC: activated
+      deactivate E
+      
+      RC -> S: startTracking(equipmentID)
+      S -> S: trackUsage()
+      S --> RC: tracking started
+      deactivate S
+      deactivate RC
+      
+    else Late (> 20 min)
+      R -> R: forfeitDeposit()
+      R -> R: setStatus(NO_SHOW)
+      R --> RC: noShow
+      deactivate R
+      
+      RC -> E: release()
+      activate E
+      E -> E: setStatus(AVAILABLE)
+      E --> RC: released
+      deactivate E
+      
+      RC -> UI: notifyNoShow(userID)
+      activate UI
+      UI -> User: deposit forfeited
+      deactivate UI
+      deactivate RC
+      deactivate S
+    end
+    
+  end
+  
+else Payment Failed
+  PS --> PC: paymentError
+  deactivate PS
+  
+  PC --> RC: depositFailed
+  deactivate PC
+  
+  RC -> R: setStatus(CANCELLED)
+  activate R
+  R --> RC: cancelled
+  deactivate R
+  
+  RC --> UI: reservationFailed(errorMessage)
+  deactivate RC
+  
+  UI --> User: display payment error
+  deactivate UI
+end
+
+@enduml

@@ -1,0 +1,108 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Student" as student
+actor "Faculty" as faculty
+actor "Researcher" as researcher
+actor "Guest" as guest
+actor "Lab Manager" as manager
+actor "Head Lab Coordinator" as coordinator
+actor "Equipment Sensor" as sensor
+actor "Payment System" as payment
+
+rectangle "Lab Equipment Reservation System" {
+  
+  ' User Management Use Cases
+  usecase "Register Account\n(Req1)" as UC1
+  usecase "Login" as UC2
+  usecase "Provide ID/Certification\n(Req8)" as UC3
+  
+  ' Equipment Reservation Use Cases
+  usecase "Search Equipment\n(Req3, Req7)" as UC4
+  usecase "Make Reservation\n(Req3, Req4)" as UC5
+  usecase "Pay Deposit\n(Req4, Req10)" as UC6
+  usecase "Modify Reservation\n(Req8)" as UC7
+  usecase "Cancel Reservation\n(Req8)" as UC8
+  usecase "Extend Reservation\n(Req9)" as UC9
+  usecase "View My Reservations" as UC10
+  
+  ' Manager Use Cases
+  usecase "Add Equipment\n(Req6, Req7)" as UC11
+  usecase "Enable/Disable Equipment\n(Req6)" as UC12
+  usecase "Mark for Maintenance\n(Req6)" as UC13
+  usecase "View Equipment Status\n(Req5)" as UC14
+  
+  ' Coordinator Use Cases
+  usecase "Create Manager Account\n(Req2)" as UC15
+  
+  ' System Use Cases
+  usecase "Track Equipment Usage\n(Req5)" as UC16
+  usecase "Verify Arrival Time\n(Req4)" as UC17
+  usecase "Process Payment\n(Req10)" as UC18
+}
+
+' Generalization for users
+student --|> "Registered User"
+faculty --|> "Registered User"
+researcher --|> "Registered User"
+guest --|> "Registered User"
+
+' User associations
+"Registered User" --> UC1
+"Registered User" --> UC2
+"Registered User" --> UC3
+"Registered User" --> UC4
+"Registered User" --> UC5
+"Registered User" --> UC7
+"Registered User" --> UC8
+"Registered User" --> UC9
+"Registered User" --> UC10
+
+' Manager associations
+manager --> UC11
+manager --> UC12
+manager --> UC13
+manager --> UC14
+
+' Coordinator associations
+coordinator --> UC15
+coordinator --|> manager
+
+' External system associations
+sensor --> UC16
+sensor --> UC17
+payment --> UC18
+
+' Include relationships
+UC5 ..> UC6 : <<include>>
+UC5 ..> UC3 : <<include>>
+UC1 ..> UC18 : <<include>>
+
+' Extend relationships
+UC9 ..> UC5 : <<extend>>
+
+note right of UC4
+  Displays equipment with:
+  - Unique ID
+  - Description
+  - Lab Location
+  - Availability
+end note
+
+note right of UC6
+  Deposit = 1 hour fee:
+  - Student: $10
+  - Faculty: $15
+  - Researcher: $20
+  - Guest: $30
+end note
+
+note right of UC17
+  If arrival > 20 min late:
+  - Forfeit deposit
+  Otherwise:
+  - Apply to total fee
+end note
+
+@enduml

@@ -1,0 +1,263 @@
+@startuml
+' User Hierarchy
+abstract class User {
+  - userID: String
+  - email: String
+  - password: String
+  - name: String
+  - phone: String
+  - registrationDate: Date
+  - approvalStatus: boolean
+  + login(): boolean
+  + logout(): void
+  + register(): void
+  + updateProfile(): void
+  + {abstract} getHourlyRate(): double
+}
+
+class Student {
+  - studentID: String
+  - department: String
+  - program: String
+  + getHourlyRate(): double
+}
+
+class Faculty {
+  - staffID: String
+  - department: String
+  - position: String
+  + getHourlyRate(): double
+}
+
+class Researcher {
+  - researcherID: String
+  - institution: String
+  - grantNumber: String
+  + getHourlyRate(): double
+}
+
+class Guest {
+  - certificationNumber: String
+  - organization: String
+  + getHourlyRate(): double
+}
+
+class LabManager {
+  - managerID: String
+  - assignedLabs: String[]
+  + addEquipment(Equipment): void
+  + disableEquipment(equipmentID): void
+  + markForMaintenance(equipmentID): void
+}
+
+class HeadLabCoordinator {
+  + createManagerAccount(LabManager): void
+}
+
+' Equipment Management
+class Equipment {
+  - equipmentID: String
+  - name: String
+  - description: String
+  - location: String
+  - status: EquipmentStatus
+  - isAvailable: boolean
+  - maintenanceStatus: boolean
+  + checkAvailability(): boolean
+  + updateStatus(status): void
+  + reserve(): void
+  + release(): void
+}
+
+class EquipmentCatalog {
+  - equipmentList: Equipment[]
+  + addEquipment(Equipment): void
+  + removeEquipment(equipmentID): void
+  + searchEquipment(criteria): Equipment[]
+  + getAvailableEquipment(): Equipment[]
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  DISABLED
+}
+
+' Reservation System
+class Reservation {
+  - reservationID: String
+  - userID: String
+  - equipmentID: String
+  - startTime: DateTime
+  - endTime: DateTime
+  - status: ReservationStatus
+  - depositAmount: double
+  - totalFee: double
+  - arrivalTime: DateTime
+  + createReservation(): void
+  + modifyReservation(newTime): void
+  + cancelReservation(): void
+  + extendReservation(additionalTime): void
+  + checkArrival(): boolean
+  + calculateLatePenalty(): double
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+class ReservationManager {
+  - reservations: Reservation[]
+  + makeReservation(user, equipment, time): Reservation
+  + validateReservation(reservation): boolean
+  + calculateFee(userType, hours): double
+  + handleNoShow(reservation): void
+}
+
+' Payment System
+class Payment {
+  - paymentID: String
+  - reservationID: String
+  - amount: double
+  - paymentMethod: PaymentMethod
+  - timestamp: DateTime
+  - status: PaymentStatus
+  + processPayment(): boolean
+  + refundPayment(): boolean
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+abstract class PaymentMethod {
+  - methodType: String
+  + {abstract} authorize(amount): boolean
+  + {abstract} charge(amount): boolean
+}
+
+class CreditCard {
+  - cardNumber: String
+  - expiryDate: String
+  - cvv: String
+  + authorize(amount): boolean
+  + charge(amount): boolean
+}
+
+class DebitCard {
+  - cardNumber: String
+  - expiryDate: String
+  - cvv: String
+  + authorize(amount): boolean
+  + charge(amount): boolean
+}
+
+class InstitutionalAccount {
+  - accountNumber: String
+  - department: String
+  + authorize(amount): boolean
+  + charge(amount): boolean
+}
+
+class ResearchGrant {
+  - grantNumber: String
+  - projectID: String
+  - remainingBalance: double
+  + authorize(amount): boolean
+  + charge(amount): boolean
+}
+
+' Monitoring System
+class Sensor {
+  - sensorID: String
+  - equipmentID: String
+  - status: SensorStatus
+  + trackUsage(): void
+  + sendStatusUpdate(): void
+  + detectArrival(): boolean
+}
+
+enum SensorStatus {
+  ACTIVE
+  INACTIVE
+  ERROR
+}
+
+class UsageLog {
+  - logID: String
+  - equipmentID: String
+  - userID: String
+  - startTime: DateTime
+  - endTime: DateTime
+  - operationStatus: String
+  + recordUsage(details): void
+  + generateReport(): Report
+}
+
+' Relationships
+
+' Inheritance
+User <|-- Student
+User <|-- Faculty
+User <|-- Researcher
+User <|-- Guest
+User <|-- LabManager
+LabManager <|-- HeadLabCoordinator
+PaymentMethod <|-- CreditCard
+PaymentMethod <|-- DebitCard
+PaymentMethod <|-- InstitutionalAccount
+PaymentMethod <|-- ResearchGrant
+
+' Composition (filled diamond)
+Equipment *-- "1" Sensor : tracks >
+Reservation *-- "1..*" Payment : includes >
+
+' Aggregation (hollow diamond)
+EquipmentCatalog o-- "*" Equipment : contains >
+User o-- "*" Reservation : makes >
+
+' Associations
+Reservation --> "1" Equipment : reserves >
+Reservation --> "1" User : made by >
+Equipment --> EquipmentStatus : has >
+Reservation --> ReservationStatus : has >
+Payment --> PaymentStatus : has >
+Payment --> PaymentMethod : uses >
+Sensor --> SensorStatus : has >
+UsageLog --> Equipment : logs >
+UsageLog --> User : tracks >
+LabManager --> Equipment : manages >
+
+note right of Reservation
+  Deposit forfeited if 
+  arrival > 20 minutes late.
+  Otherwise applied to total.
+end note
+
+note right of User
+  All subclasses implement
+  getHourlyRate() with
+  specific pricing:
+  Student: $10
+  Faculty: $15
+  Researcher: $20
+  Guest: $30
+end note
+
+note right of Equipment
+  Req7: Unique ID, 
+  description, lab location
+  Req6: Can be enabled/
+  disabled by manager
+end note
+
+@enduml
